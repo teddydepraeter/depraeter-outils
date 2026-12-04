@@ -1,0 +1,324 @@
+<title>Radar Villes Rentables</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : bandeau de filtres à gauche (empilé sur mobile), résultats à droite, tableau triable. DA De Praeter Patrimoine (or / encre / papier). */
+:root{
+  --paper:#f8f5ef; --panel:#fffdf9; --ink:#1b1712; --ink-soft:#4a4238; --muted:#857b6c;
+  --gold:#a9823f; --gold-soft:#e9dcc2; --line:#e6dfd2; --chip:#f1ece2;
+  --good:#2f7a4f; --good-bg:#e3f1e8; --warn:#9a6a12; --warn-bg:#f7ecd3; --bad:#a3402f;
+  --display:"Poppins",ui-sans-serif,system-ui,sans-serif; --body:"Inter",ui-sans-serif,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#16130f; --panel:#1f1b16; --ink:#f3ede3; --ink-soft:#cfc5b5; --muted:#9a8f7f;
+  --gold:#d2ac62; --gold-soft:#3a3021; --line:#332c23; --chip:#2a241d;
+  --good:#7fcf9c; --good-bg:#1e3326; --warn:#e2b45a; --warn-bg:#3a2e17; --bad:#e58a78; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#16130f; --panel:#1f1b16; --ink:#f3ede3; --ink-soft:#cfc5b5; --muted:#9a8f7f;
+  --gold:#d2ac62; --gold-soft:#3a3021; --line:#332c23; --chip:#2a241d;
+  --good:#7fcf9c; --good-bg:#1e3326; --warn:#e2b45a; --warn-bg:#3a2e17; --bad:#e58a78; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
+.brand{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:4px 0 0;text-wrap:balance}
+.sub{color:var(--ink-soft);max-width:62ch;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:18px;position:sticky;top:max(12px,env(safe-area-inset-top,0px))}
+@media (max-width:900px){aside{position:static}}
+.f label.t{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:7px}
+.f label.t b{white-space:nowrap;color:var(--ink);letter-spacing:0;text-transform:none;font-size:13px;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:500 13px var(--body);border:1px solid var(--line);background:var(--chip);color:var(--ink-soft);padding:5px 10px;border-radius:999px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chips button:focus-visible,input:focus-visible,select:focus-visible,th button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+input[type=number],input[type=text],select{width:100%;font:500 14px var(--body);padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
+.origin{display:flex;gap:8px;align-items:center}
+.origin input{flex:1}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink-soft);cursor:pointer}
+.check input{margin-top:3px;accent-color:var(--gold)}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi strong{font-family:var(--display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi em{font-style:normal;font-size:12px;color:var(--ink-soft);display:block}
+.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:900px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--panel);text-align:right;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:0}
+th button{all:unset;display:block;width:100%;box-sizing:border-box;padding:10px 10px;cursor:pointer;text-align:inherit}
+th.l,td.l{text-align:left}
+th[aria-sort] button::after{content:" ↓";color:var(--gold)}
+th[aria-sort="ascending"] button::after{content:" ↑"}
+td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--chip)}
+.city{font-weight:600}
+.city small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.rb{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.bar{width:70px;height:6px;background:var(--chip);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.rb b{min-width:44px}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px}
+.p-good{background:var(--good-bg);color:var(--good)}
+.p-warn{background:var(--warn-bg);color:var(--warn)}
+.neg{color:var(--bad)} .pos{color:var(--good)}
+a.lbc{color:var(--gold);font-weight:600;text-decoration:none;border-bottom:1px solid var(--gold-soft)}
+a.lbc:hover{border-color:var(--gold)}
+details.portails summary{cursor:pointer;color:var(--gold);font-weight:600;list-style:none}
+details.portails summary::-webkit-details-marker{display:none}
+details.portails[open] div{display:flex;flex-direction:column;gap:4px;padding-top:6px}
+details.portails summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.notes{margin-top:18px;color:var(--ink-soft);font-size:12.5px;max-width:95ch;display:grid;gap:6px}
+.notes h2{font-family:var(--display);font-size:15px;margin:0 0 2px;color:var(--ink)}
+.notes p{margin:0}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <div class="brand">De Praeter Patrimoine · Recherche</div>
+    <h1>Radar des villes rentables</h1>
+    <p class="sub">Prix de vente réels (DVF) croisés avec les loyers d'annonce, pour repérer où la rentabilité brute est la plus forte autour du point de départ.</p>
+  </div>
+</header>
+
+<div class="grid">
+<aside aria-label="Filtres">
+  <div class="f">
+    <label class="t" for="origin">Point de départ</label>
+    <div class="origin"><input id="origin" type="text" value="Montceau-les-Mines" disabled></div>
+    <p class="hint">Temps de trajet calculés depuis Montceau-les-Mines, au centre de ton secteur (Le Creusot, Chalon-sur-Saône, Paray-le-Monial).</p>
+  </div>
+
+  <div class="f">
+    <label class="t">Mode de transport</label>
+    <div class="chips" id="mode">
+      <button data-v="car" aria-pressed="true">Voiture</button>
+      <button data-v="bike" aria-pressed="false">Vélo</button>
+      <button data-v="foot" aria-pressed="false">À pied</button>
+    </div>
+  </div>
+
+  <div class="f">
+    <label class="t" for="tmax">Temps de trajet max <b id="tmaxv"></b></label>
+    <input id="tmax" type="range" min="10" max="120" step="5" value="60">
+  </div>
+
+  <div class="f">
+    <label class="t">Habitants minimum</label>
+    <div class="chips" id="pop">
+      <button data-v="2000" aria-pressed="false">2 000</button>
+      <button data-v="5000" aria-pressed="true">5 000</button>
+      <button data-v="10000" aria-pressed="false">10 000</button>
+      <button data-v="15000" aria-pressed="false">15 000</button>
+      <button data-v="30000" aria-pressed="false">30 000</button>
+    </div>
+  </div>
+
+  <div class="f">
+    <label class="t">Croissance démographique <b id="grmoy"></b></label>
+    <div class="chips" id="gr">
+      <button data-v="-99" aria-pressed="true">Toutes</button>
+      <button data-v="0" aria-pressed="false">&gt; 0 %/an</button>
+      <button data-v="0.5" aria-pressed="false">&gt; 0,5 %/an</button>
+      <button data-v="1" aria-pressed="false">&gt; 1 %/an</button>
+      <button data-v="1.5" aria-pressed="false">&gt; 1,5 %/an</button>
+    </div>
+    <p class="hint">Évolution annuelle moyenne de la population entre les recensements 2017 et 2023 (INSEE).</p>
+  </div>
+
+  <hr class="sep">
+
+  <div class="f">
+    <label class="t">Type de bien</label>
+    <div class="chips" id="typ">
+      <button data-v="12" aria-pressed="false">T1 / T2</button>
+      <button data-v="3" aria-pressed="false">T3 et +</button>
+      <button data-v="all" aria-pressed="true">Tous appartements</button>
+    </div>
+  </div>
+
+  <div class="f">
+    <label class="t" for="budget">Budget tout compris <b id="budgetv"></b></label>
+    <input id="budget" type="number" min="30000" step="5000" value="180000">
+    <label class="check" style="margin-top:8px"><input id="notaire" type="checkbox" checked> Retirer 8 % de frais de notaire (ancien)</label>
+  </div>
+
+  <div class="f">
+    <label class="t" for="rbmin">Rentabilité brute min <b id="rbminv"></b></label>
+    <input id="rbmin" type="range" min="0" max="10" step="0.5" value="0">
+  </div>
+
+  <label class="check"><input id="hc" type="checkbox" checked> Loyers hors charges (−10 % sur les loyers d'annonce, qui sont charges comprises)</label>
+  <label class="check" style="display:none"><input id="nobig" type="checkbox"></label>
+
+  <hr class="sep">
+
+  <div class="f">
+    <label class="t">Critères pour les liens d'annonces</label>
+    <label class="check"><input id="garage" type="checkbox"> Garage ou parking</label>
+    <label class="check"><input id="terrasse" type="checkbox"> Terrasse ou balcon</label>
+    <label class="t" for="surfmin" style="margin-top:10px">Surface min <b id="surfminv"></b></label>
+    <input id="surfmin" type="range" min="0" max="80" step="5" value="0">
+    <p class="hint">Garage et terrasse ne sont pas des filtres fiables sur Leboncoin : ils sont ajoutés en mots-clés et vérifiés annonce par annonce lors du scan. Prix et surface sont appliqués sur Leboncoin et Bien'ici ; sur les autres sites, la ville seule. Jinka n'a pas de lien de recherche public : crée une alerte dans l'appli, elle regroupe la plupart des portails et agences.</p>
+  </div>
+</aside>
+
+<main>
+  <div class="kpis">
+    <div class="kpi"><span>Villes retenues</span><strong id="k-n">–</strong><em id="k-n2"></em></div>
+    <div class="kpi"><span>Meilleure renta brute</span><strong id="k-best">–</strong><em id="k-best2"></em></div>
+    <div class="kpi"><span>Renta brute médiane</span><strong id="k-med">–</strong><em>sur la sélection</em></div>
+    <div class="kpi"><span>Démographie moyenne</span><strong id="k-gr">–</strong><em>par an, pondérée par la population</em></div>
+  </div>
+
+  <div class="tablebox">
+    <table>
+      <thead><tr>
+        <th class="l" data-k="nom"><button>Ville</button></th>
+        <th data-k="pop"><button>Habitants</button></th>
+        <th data-k="gr"><button>Démo / an</button></th>
+        <th data-k="t"><button>Trajet</button></th>
+        <th data-k="px"><button>Prix m²</button></th>
+        <th data-k="ly"><button>Loyer m²</button></th>
+        <th data-k="rb" aria-sort="descending"><button>Renta brute</button></th>
+        <th data-k="surf"><button>Surface budget</button></th>
+        <th data-k="loyer"><button>Loyer estimé</button></th>
+        <th class="l"><button tabindex="-1">Fiabilité</button></th>
+        <th class="l"><button tabindex="-1">Annonces</button></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="notes">
+    <h2>Sources et méthode</h2>
+    <p><b>Prix m²</b> : médiane des ventes d'appartements anciens 2023–2025 (DVF, data.gouv.fr), hors VEFA, une vente = un seul appartement.</p>
+    <p><b>Loyer m²</b> : carte des loyers 2025 du ministère du Logement (loyers d'annonce, charges comprises). Option « hors charges » = −10 %.</p>
+    <p><b>Renta brute</b> = loyer m² × 12 ÷ prix m². C'est un indicateur de marché par ville : un bien précis peut être au-dessus ou en dessous. Rien ne garantit un rendement.</p>
+    <p><b>Trajet</b> : temps calculé sans trafic (OpenStreetMap / OSRM) depuis le centre de Montceau-les-Mines. Compte 15 à 25 % de plus aux heures de pointe.</p>
+    <p><b>Fiabilité</b> : « peu de ventes » sous 60 ventes en 3 ans ; « loyer estimé zone » quand le loyer vient d'un regroupement de communes voisines et non de la commune seule.</p>
+    <p><b>Population</b> : INSEE, populations légales millésime 2023.</p>
+  </div>
+</main>
+</div>
+</div>
+
+<script>
+const DATA = [{"nom":"Autun","code":"71014","dep":"71","cp":"71400","pop":13172,"car":45,"bike":142,"foot":521,"km":42.4,"gr":-0.15,"px":1000,"nv":197,"px12":1037,"px3":966,"ly":9.18,"lyt":"commune","ly12":10.63,"ly3":8.24},{"nom":"Blanzy","code":"71040","dep":"71","cp":"71450","pop":5955,"car":10,"bike":15,"foot":68,"km":5.6,"gr":-0.52,"px":873,"nv":3,"px12":null,"px3":null,"ly":8.93,"lyt":"commune","ly12":9.14,"ly3":7.71},{"nom":"Bourbon-Lancy","code":"71047","dep":"71","cp":"71140","pop":4674,"car":56,"bike":193,"foot":768,"km":57.6,"gr":-0.87,"px":691,"nv":9,"px12":null,"px3":691,"ly":8.52,"lyt":"commune","ly12":9.93,"ly3":7.11},{"nom":"Branges","code":"71056","dep":"71","cp":"71500","pop":2386,"car":70,"bike":204,"foot":984,"km":74.8,"gr":0.2,"px":1162,"nv":1,"px12":null,"px3":null,"ly":8.63,"lyt":"maille","ly12":10.13,"ly3":8.26},{"nom":"Le Breuil","code":"71059","dep":"71","cp":"71670","pop":3538,"car":25,"bike":69,"foot":280,"km":23.6,"gr":-0.16,"ly":9.77,"lyt":"maille","ly12":10.3,"ly3":7.4},{"nom":"Buxy","code":"71070","dep":"71","cp":"71390","pop":2150,"car":34,"bike":120,"foot":440,"km":37.4,"gr":0.11,"px":1237,"nv":9,"px12":null,"px3":1237,"ly":9.39,"lyt":"commune","ly12":11.35,"ly3":8.55},{"nom":"Chagny","code":"71073","dep":"71","cp":"71150","pop":5350,"car":54,"bike":115,"foot":679,"km":63.7,"gr":-0.59,"px":1498,"nv":44,"px12":1682,"px3":1475,"ly":11.05,"lyt":"commune","ly12":13.96,"ly3":8.99},{"nom":"Chalon-sur-Saône","code":"71076","dep":"71","cp":"71100","pop":45102,"car":42,"bike":134,"foot":663,"km":48.7,"gr":0.0,"px":1372,"nv":1848,"px12":1429,"px3":1340,"ly":11.35,"lyt":"commune","ly12":12.12,"ly3":10.25},{"nom":"Champforgeuil","code":"71081","dep":"71","cp":"71530","pop":2637,"car":47,"bike":132,"foot":666,"km":52.6,"gr":0.67,"px":1115,"nv":17,"px12":null,"px3":1041,"ly":9.77,"lyt":"maille","ly12":10.42,"ly3":9.99},{"nom":"La Chapelle-de-Guinchay","code":"71090","dep":"71","cp":"71570","pop":4018,"car":74,"bike":201,"foot":971,"km":72.1,"gr":-0.42,"px":1444,"nv":14,"px12":null,"px3":1803,"ly":10.51,"lyt":"commune","ly12":12.49,"ly3":9.88},{"nom":"Charnay-lès-Mâcon","code":"71105","dep":"71","cp":"71850","pop":8227,"car":64,"bike":167,"foot":871,"km":61.6,"gr":1.84,"px":2254,"nv":168,"px12":2441,"px3":2210,"ly":12.38,"lyt":"commune","ly12":13.46,"ly3":12.57},{"nom":"Charolles","code":"71106","dep":"71","cp":"71120","pop":2772,"car":30,"bike":112,"foot":381,"km":31.9,"gr":-0.08,"px":1093,"nv":12,"px12":null,"px3":1266,"ly":8.41,"lyt":"commune","ly12":10.82,"ly3":7.33},{"nom":"Châtenoy-le-Royal","code":"71118","dep":"71","cp":"71880","pop":6267,"car":41,"bike":131,"foot":607,"km":44.6,"gr":0.24,"px":1521,"nv":63,"px12":1820,"px3":1418,"ly":10.97,"lyt":"commune","ly12":10.42,"ly3":10.28},{"nom":"Chauffailles","code":"71120","dep":"71","cp":"71170","pop":3638,"car":65,"bike":230,"foot":822,"km":70.0,"gr":-0.32,"px":1067,"nv":23,"px12":1120,"px3":949,"ly":7.97,"lyt":"commune","ly12":9.14,"ly3":6.85},{"nom":"Ciry-le-Noble","code":"71132","dep":"71","cp":"71420","pop":2177,"car":19,"bike":51,"foot":171,"km":13.2,"gr":-0.73,"px":582,"nv":5,"px12":null,"px3":582,"ly":7.47,"lyt":"maille","ly12":10.12,"ly3":7.24},{"nom":"Cluny","code":"71137","dep":"71","cp":"71250","pop":4942,"car":45,"bike":141,"foot":584,"km":42.0,"gr":0.38,"px":2090,"nv":37,"px12":1991,"px3":2093,"ly":10.8,"lyt":"commune","ly12":12.63,"ly3":9.4},{"nom":"Crêches-sur-Saône","code":"71150","dep":"71","cp":"71680","pop":3198,"car":68,"bike":188,"foot":956,"km":67.8,"gr":1.15,"px":1322,"nv":22,"px12":1105,"px3":1562,"ly":10.54,"lyt":"commune","ly12":12.49,"ly3":9.93},{"nom":"Le Creusot","code":"71153","dep":"71","cp":"71200","pop":20509,"car":26,"bike":74,"foot":286,"km":22.0,"gr":-0.88,"px":1021,"nv":274,"px12":1288,"px3":957,"ly":9.05,"lyt":"commune","ly12":10.7,"ly3":8.01},{"nom":"Crissey","code":"71154","dep":"71","cp":"71530","pop":2485,"car":47,"bike":132,"foot":704,"km":53.7,"gr":0.03,"px":1044,"nv":2,"px12":null,"px3":null,"ly":10.38,"lyt":"maille","ly12":10.42,"ly3":9.39},{"nom":"Digoin","code":"71176","dep":"71","cp":"71160","pop":7353,"car":37,"bike":148,"foot":564,"km":44.5,"gr":-1.01,"px":855,"nv":82,"px12":834,"px3":881,"ly":7.89,"lyt":"commune","ly12":9.06,"ly3":7.01},{"nom":"Épinac","code":"71190","dep":"71","cp":"71360","pop":2168,"car":53,"bike":135,"foot":660,"km":50.0,"gr":-0.37,"px":995,"nv":3,"px12":null,"px3":null,"ly":10.46,"lyt":"commune","ly12":10.97,"ly3":7.23},{"nom":"Gergy","code":"71215","dep":"71","cp":"71590","pop":2566,"car":60,"bike":150,"foot":796,"km":61.8,"gr":0.14,"px":1115,"nv":1,"px12":null,"px3":null,"ly":10.38,"lyt":"maille","ly12":13.08,"ly3":11.25},{"nom":"Givry","code":"71221","dep":"71","cp":"71640","pop":3598,"car":39,"bike":126,"foot":521,"km":38.0,"gr":-0.49,"px":1396,"nv":11,"px12":null,"px3":1394,"ly":10.37,"lyt":"commune","ly12":14.42,"ly3":9.73},{"nom":"Gueugnon","code":"71230","dep":"71","cp":"71130","pop":6528,"car":32,"bike":115,"foot":422,"km":32.1,"gr":-1.14,"px":761,"nv":18,"px12":1111,"px3":717,"ly":8.59,"lyt":"commune","ly12":10.0,"ly3":7.36},{"nom":"Louhans-Châteaurenaud","code":"71263","dep":"71","cp":"71500","pop":6446,"car":78,"bike":217,"foot":1064,"km":86.4,"gr":0.21,"px":1274,"nv":60,"px12":1380,"px3":1176,"ly":9.49,"lyt":"commune","ly12":11.62,"ly3":8.07},{"nom":"Mâcon","code":"71270","dep":"71","cp":"71000","pop":35177,"car":65,"bike":180,"foot":846,"km":94.6,"gr":0.75,"px":1635,"nv":995,"px12":1739,"px3":1542,"ly":10.74,"lyt":"commune","ly12":12.67,"ly3":10.08},{"nom":"Montceau-les-Mines","code":"71306","dep":"71","cp":"71300","pop":17064,"car":5,"bike":11,"foot":25,"km":2.0,"gr":-1.25,"px":977,"nv":114,"px12":967,"px3":978,"ly":9.72,"lyt":"commune","ly12":11.98,"ly3":8.23},{"nom":"Montchanin","code":"71310","dep":"71","cp":"71210","pop":4976,"car":17,"bike":42,"foot":188,"km":15.0,"gr":-0.18,"px":1377,"nv":13,"px12":1354,"px3":1430,"ly":9.98,"lyt":"commune","ly12":10.69,"ly3":7.93},{"nom":"Ouroux-sur-Saône","code":"71336","dep":"71","cp":"71370","pop":3214,"car":49,"bike":155,"foot":762,"km":54.7,"gr":0.76,"px":1136,"nv":1,"px12":null,"px3":null,"ly":10.66,"lyt":"commune","ly12":11.16,"ly3":8.56},{"nom":"Paray-le-Monial","code":"71342","dep":"71","cp":"71600","pop":9291,"car":32,"bike":136,"foot":513,"km":36.4,"gr":0.18,"px":1330,"nv":164,"px12":1507,"px3":1210,"ly":9.36,"lyt":"commune","ly12":11.41,"ly3":8.07},{"nom":"Romanèche-Thorins","code":"71372","dep":"71","cp":"71570","pop":2005,"car":79,"bike":215,"foot":1014,"km":76.3,"gr":-0.01,"px":1704,"nv":3,"px12":null,"px3":null,"ly":10.12,"lyt":"maille","ly12":12.49,"ly3":9.35},{"nom":"Saint-Germain-du-Plain","code":"71420","dep":"71","cp":"71370","pop":2362,"car":57,"bike":166,"foot":808,"km":59.6,"gr":0.52,"px":1190,"nv":5,"px12":null,"px3":null,"ly":10.06,"lyt":"maille","ly12":11.29,"ly3":8.56},{"nom":"Saint-Marcel","code":"71445","dep":"71","cp":"71380","pop":6211,"car":41,"bike":138,"foot":689,"km":49.0,"gr":0.44,"px":1490,"nv":34,"px12":1664,"px3":1462,"ly":11.76,"lyt":"commune","ly12":15.34,"ly3":10.39},{"nom":"Saint-Rémy","code":"71475","dep":"71","cp":"71100","pop":6410,"car":34,"bike":139,"foot":596,"km":42.5,"gr":-0.58,"px":1783,"nv":36,"px12":1920,"px3":1722,"ly":11.55,"lyt":"commune","ly12":14.59,"ly3":10.87},{"nom":"Saint-Vallier","code":"71486","dep":"71","cp":"71230","pop":8508,"car":7,"bike":15,"foot":47,"km":3.7,"gr":-0.28,"px":977,"nv":4,"px12":null,"px3":null,"ly":9.27,"lyt":"commune","ly12":11.2,"ly3":8.04},{"nom":"Sancé","code":"71497","dep":"71","cp":"71000","pop":2151,"car":70,"bike":190,"foot":858,"km":94.8,"gr":0.94,"px":2502,"nv":12,"px12":2778,"px3":2106,"ly":11.99,"lyt":"maille","ly12":11.94,"ly3":9.28},{"nom":"Sanvignes-les-Mines","code":"71499","dep":"71","cp":"71410","pop":4235,"car":13,"bike":33,"foot":118,"km":8.3,"gr":-0.32,"ly":8.27,"lyt":"maille","ly12":10.12,"ly3":7.22},{"nom":"Sennecey-le-Grand","code":"71512","dep":"71","cp":"71240","pop":2895,"car":52,"bike":189,"foot":663,"km":58.9,"gr":-1.39,"px":1465,"nv":10,"px12":1471,"px3":1320,"ly":11.43,"lyt":"commune","ly12":11.05,"ly3":8.88},{"nom":"Torcy","code":"71540","dep":"71","cp":"71210","pop":2678,"car":19,"bike":51,"foot":215,"km":17.0,"gr":-1.65,"px":1333,"nv":1,"px12":null,"px3":null,"ly":9.77,"lyt":"maille","ly12":10.3,"ly3":7.53},{"nom":"Tournus","code":"71543","dep":"71","cp":"71700","pop":5701,"car":50,"bike":198,"foot":694,"km":65.4,"gr":0.46,"px":1292,"nv":83,"px12":1336,"px3":1255,"ly":11.03,"lyt":"commune","ly12":11.2,"ly3":8.38},{"nom":"Varennes-le-Grand","code":"71555","dep":"71","cp":"71240","pop":2293,"car":42,"bike":161,"foot":645,"km":49.9,"gr":-0.04,"ly":11.77,"lyt":"maille","ly12":11.16,"ly3":8.56},{"nom":"Beaune","code":"21054","dep":"21","cp":"21200","pop":20352,"car":60,"bike":161,"foot":839,"km":76.5,"gr":-0.55,"px":2550,"nv":560,"px12":2747,"px3":2338,"ly":13.18,"lyt":"commune","ly12":15.83,"ly3":11.42},{"nom":"Nuits-Saint-Georges","code":"21464","dep":"21","cp":"21700","pop":5235,"car":72,"bike":230,"foot":1086,"km":92.7,"gr":-0.76,"px":1971,"nv":99,"px12":1969,"px3":1972,"ly":12.19,"lyt":"commune","ly12":14.56,"ly3":10.56},{"nom":"Saulieu","code":"21584","dep":"21","cp":"21210","pop":2216,"car":90,"bike":303,"foot":1112,"km":87.3,"gr":-1.41,"px":977,"nv":4,"px12":null,"px3":null,"ly":8.74,"lyt":"commune","ly12":10.58,"ly3":7.56},{"nom":"Seurre","code":"21607","dep":"21","cp":"21250","pop":2352,"car":72,"bike":237,"foot":1163,"km":103.0,"gr":-0.01,"px":1203,"nv":20,"px12":1034,"px3":1229,"ly":10.22,"lyt":"commune","ly12":13.0,"ly3":8.3},{"nom":"Decize","code":"58095","dep":"58","cp":"58300","pop":4932,"car":84,"bike":302,"foot":1120,"km":106.7,"gr":-1.48,"px":904,"nv":59,"px12":938,"px3":888,"ly":9.03,"lyt":"commune","ly12":10.61,"ly3":7.84},{"nom":"Luzy","code":"58149","dep":"58","cp":"58170","pop":2006,"car":47,"bike":156,"foot":547,"km":42.9,"gr":0.22,"ly":8.39,"lyt":"commune","ly12":8.68,"ly3":6.67},{"nom":"La Machine","code":"58151","dep":"58","cp":"58260","pop":3192,"car":95,"bike":340,"foot":1250,"km":91.7,"gr":-0.77,"ly":8.36,"lyt":"commune","ly12":8.94,"ly3":7.42},{"nom":"Dompierre-sur-Besbre","code":"03102","dep":"03","cp":"03290","pop":2959,"car":52,"bike":190,"foot":911,"km":70.8,"gr":-0.45,"ly":7.69,"lyt":"commune","ly12":9.92,"ly3":6.38},{"nom":"Lapalisse","code":"03138","dep":"03","cp":"03120","pop":3138,"car":70,"bike":293,"foot":1156,"km":86.6,"gr":0.08,"px":767,"nv":15,"px12":null,"px3":746,"ly":8.44,"lyt":"commune","ly12":10.64,"ly3":7.32},{"nom":"Charlieu","code":"42052","dep":"42","cp":"42190","pop":3766,"car":68,"bike":182,"foot":892,"km":73.9,"gr":0.44,"px":1427,"nv":57,"px12":1552,"px3":1366,"ly":8.25,"lyt":"commune","ly12":10.0,"ly3":7.24},{"nom":"Le Coteau","code":"42071","dep":"42","cp":"42120","pop":6845,"car":88,"bike":206,"foot":1152,"km":92.9,"gr":-0.07,"px":1238,"nv":232,"px12":1282,"px3":1231,"ly":9.7,"lyt":"commune","ly12":11.27,"ly3":9.02},{"nom":"Mably","code":"42127","dep":"42","cp":"42300","pop":7233,"car":81,"bike":194,"foot":1077,"km":84.8,"gr":-0.83,"px":1197,"nv":8,"px12":null,"px3":1165,"ly":8.34,"lyt":"commune","ly12":8.86,"ly3":7.07},{"nom":"Perreux","code":"42170","dep":"42","cp":"42120","pop":2111,"car":90,"bike":214,"foot":1138,"km":95.3,"gr":-0.02,"ly":8.1,"lyt":"maille","ly12":9.08,"ly3":7.07},{"nom":"Pouilly-sous-Charlieu","code":"42177","dep":"42","cp":"42720","pop":2588,"car":75,"bike":186,"foot":963,"km":80.0,"gr":0.77,"px":1017,"nv":8,"px12":965,"px3":null,"ly":8.0,"lyt":"commune","ly12":8.86,"ly3":7.14},{"nom":"Riorges","code":"42184","dep":"42","cp":"42153","pop":11139,"car":87,"bike":211,"foot":1158,"km":91.7,"gr":0.56,"px":1323,"nv":230,"px12":1318,"px3":1336,"ly":9.82,"lyt":"commune","ly12":11.22,"ly3":9.32},{"nom":"Roanne","code":"42187","dep":"42","cp":"42300","pop":35409,"car":84,"bike":200,"foot":1122,"km":89.6,"gr":0.5,"px":1246,"nv":1484,"px12":1308,"px3":1214,"ly":9.54,"lyt":"commune","ly12":11.18,"ly3":8.12}];
+const BIG = new Set(["71076"]);
+const $ = s => document.querySelector(s);
+const st = {mode:"car", pop:5000, gr:-99, typ:"all", sort:"rb", dir:-1};
+const fmt = (n,d=0) => n==null ? "–" : n.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (n,d=1) => n==null ? "–" : fmt(n,d)+" %";
+
+function chips(id,key,num){
+  document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed",x===b));
+    st[key]= num ? Number(b.dataset.v) : b.dataset.v; render();
+  }));
+}
+chips("mode","mode"); chips("pop","pop",true); chips("gr","gr",true); chips("typ","typ");
+["tmax","budget","rbmin","surfmin"].forEach(i=>$("#"+i).addEventListener("input",render));
+["notaire","hc","nobig","garage","terrasse"].forEach(i=>$("#"+i).addEventListener("change",render));
+document.querySelectorAll("th[data-k] button").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.parentElement.dataset.k;
+  if(st.sort===k) st.dir*=-1; else {st.sort=k; st.dir = (k==="nom"||k==="t"||k==="px")?1:-1;}
+  document.querySelectorAll("th[data-k]").forEach(th=>th.removeAttribute("aria-sort"));
+  b.parentElement.setAttribute("aria-sort", st.dir>0?"ascending":"descending");
+  render();
+}));
+
+function lbcUrl(c){
+  const budget = Number($("#budget").value)||0;
+  const net = $("#notaire").checked ? Math.round(budget/1.08/1000)*1000 : budget;
+  const p = new URLSearchParams({category:"9", locations:`${c.nom}_${c.cp}`, real_estate_type:"2", price:`min-${net}`});
+  if(st.typ==="12") p.set("rooms","1-2"); else if(st.typ==="3") p.set("rooms","3-max");
+  const s=Number($("#surfmin").value); if(s>0) p.set("square",`${s}-max`);
+  const kw=[]; if($("#garage").checked) kw.push("parking"); if($("#terrasse").checked) kw.push("terrasse");
+  if(kw.length) p.set("text", kw.join(" "));
+  return "https://www.leboncoin.fr/recherche?"+p.toString();
+}
+
+function slug(s){return s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/['’\s]+/g,"-").replace(/[^a-z0-9-]/g,"");}
+function portails(c){
+  const budget = Number($("#budget").value)||0;
+  const net = $("#notaire").checked ? Math.round(budget/1.08/1000)*1000 : budget;
+  const s=Number($("#surfmin").value), v=`${slug(c.nom)}-${c.cp}`;
+  const bi=new URLSearchParams({"prix-max":net}); if(s>0) bi.set("surface-min",s);
+  if(st.typ==="12") bi.set("nb-pieces-max","2"); else if(st.typ==="3") bi.set("nb-pieces-min","3");
+  return [
+    ["Leboncoin", lbcUrl(c)],
+    ["SeLoger", `https://www.seloger.com/immobilier/achat/immo-${slug(c.nom)}-${c.dep}/bien-appartement/`],
+    ["Bien'ici", `https://www.bienici.com/recherche/achat/${v}/appartement?${bi}`],
+    ["PAP", `https://www.google.com/search?q=${encodeURIComponent(`site:pap.fr vente appartement ${c.nom} ${c.cp}`)}`],
+    ["iad", `https://www.iadfrance.fr/annonces/${v}/vente/appartement`],
+    ["SAFTI", `https://www.safti.fr/annonces/achat/appartement/${v}`],
+  ];
+}
+
+function render(){
+  const tmax=Number($("#tmax").value), rbmin=Number($("#rbmin").value);
+  const budget=Number($("#budget").value)||0, net=$("#notaire").checked?budget/1.08:budget;
+  const hc=$("#hc").checked?0.9:1, nobig=$("#nobig").checked;
+  $("#tmaxv").textContent = tmax+" min"; $("#rbminv").textContent = rbmin? pct(rbmin)+" et +" : "aucun seuil";
+  $("#budgetv").textContent = fmt(budget)+" €"; const sm=Number($("#surfmin").value); $("#surfminv").textContent = sm? sm+" m²" : "aucune";
+  const rows=[];
+  for(const c of DATA){
+    const t=c[st.mode]; if(t==null||t>tmax) continue;
+    if(c.pop<st.pop) continue;
+    if(st.gr>-99 && (c.gr==null||c.gr<=st.gr)) continue;
+    if(nobig && BIG.has(c.code)) continue;
+    let px = st.typ==="12" ? (c.px12||c.px) : st.typ==="3" ? (c.px3||c.px) : c.px;
+    let ly = st.typ==="12" ? c.ly12 : st.typ==="3" ? c.ly3 : c.ly;
+    if(!px||!ly) continue;
+    ly=ly*hc;
+    const rb=ly*12/px*100; if(rb<rbmin) continue;
+    const surf=net/px;
+    rows.push({...c,t,px,ly,rb,surf,loyer:surf*ly});
+  }
+  const k=st.sort;
+  rows.sort((a,b)=> k==="nom" ? a.nom.localeCompare(b.nom,"fr")*st.dir : ((a[k]??-1e9)-(b[k]??-1e9))*st.dir);
+  const max=Math.max(8,...rows.map(r=>r.rb));
+  const tb=$("#rows");
+  tb.innerHTML = rows.length ? rows.map(r=>{
+    const flags=[];
+    if(r.nv<60) flags.push('<span class="pill p-warn">peu de ventes</span>');
+    if(r.lyt==="maille") flags.push('<span class="pill p-warn">loyer estimé zone</span>');
+    if(!flags.length) flags.push('<span class="pill p-good">solide</span>');
+    const grc = r.gr==null?"":(r.gr>=0.5?"pos":(r.gr<0?"neg":""));
+    return `<tr>
+      <td class="l city">${r.nom}<small>${r.cp} · ${r.km} km</small></td>
+      <td>${fmt(r.pop)}</td>
+      <td class="${grc}">${r.gr==null?"–":(r.gr>0?"+":"")+fmt(r.gr,2)+" %"}</td>
+      <td>${r.t} min</td>
+      <td>${fmt(r.px)} €</td>
+      <td>${fmt(r.ly,1)} €</td>
+      <td><div class="rb"><span class="bar"><i style="width:${Math.min(100,r.rb/max*100)}%"></i></span><b>${pct(r.rb)}</b></div></td>
+      <td>${fmt(r.surf)} m²</td>
+      <td>${fmt(Math.round(r.loyer/10)*10)} €/mois</td>
+      <td class="l">${flags.join(" ")}</td>
+      <td class="l"><details class="portails"><summary>Annonces ↗</summary><div>${portails(r).map(([n,u])=>`<a class="lbc" href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></details></td>
+    </tr>`}).join("") : `<tr><td colspan="11" class="empty">Aucune ville ne passe ces filtres. Allonge le temps de trajet ou baisse le seuil d'habitants.</td></tr>`;
+
+  $("#k-n").textContent = rows.length;
+  $("#k-n2").textContent = `sur ${DATA.length} communes en base`;
+  const byRb=[...rows].sort((a,b)=>b.rb-a.rb);
+  $("#k-best").textContent = byRb[0]? pct(byRb[0].rb) : "–";
+  $("#k-best2").textContent = byRb[0]? byRb[0].nom : "";
+  $("#k-med").textContent = byRb.length? pct(byRb[Math.floor(byRb.length/2)].rb) : "–";
+  const g=rows.filter(r=>r.gr!=null), gp=g.reduce((s,r)=>s+r.pop,0);
+  const gm = gp? g.reduce((s,r)=>s+r.gr*r.pop,0)/gp : null;
+  $("#k-gr").textContent = gm==null?"–":(gm>0?"+":"")+fmt(gm,2)+" %";
+  $("#grmoy").textContent = gm==null?"":"moy. "+(gm>0?"+":"")+fmt(gm,2)+" %";
+}
+render();
+</script>
